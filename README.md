@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # RollOn Companion
 
 **RollOn Companion** is a full-stack personalised underarm-care assistance and customer-experience platform inspired by customer research on **Mosaic Wellness's Be Bodywise Underarm Roll-On**.
@@ -198,3 +199,6 @@ npm test
 - `POST /api/admin/products/:id/capabilities` / `PUT /api/admin/capabilities/:capId` / `DELETE /api/admin/capabilities/:capId` — Manage capability verification flags
 - `POST /api/admin/products/:id/faqs` / `PUT /api/admin/faqs/:faqId` / `DELETE /api/admin/faqs/:faqId` — Manage product FAQs
 - `GET /api/admin/activity` — Recent administrator audit log
+=======
+# RollOnCompanion
+>>>>>>> ae19aeabf827f055e25583a66fa03a78f3b7a667
