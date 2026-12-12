@@ -1,0 +1,420 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum CapabilitySupportLevel {
+  SUPPORTED
+  LIMITED
+  NOT_SUPPORTED
+  UNVERIFIED
+}
+
+enum StickinessLevel {
+  NONE
+  SLIGHT
+  MODERATE
+  HIGH
+}
+
+enum FeedbackSentiment {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+}
+
+enum FeedbackStatus {
+  NEW
+  REVIEWING
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum OutcomeStatus {
+  IMPROVED
+  PARTIALLY_IMPROVED
+  NO_CHANGE
+  WORSENED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile         CustomerProfile?
+  assessment      CustomerAssessment?
+  recommendations Recommendation[]
+  experiences     ProductExperience[]
+  feedbacks              CustomerFeedback[]
+  adminActivities        AdminActivity[]
+  careGuides             CareGuidePlan[]
+  troubleshootingRuns    TroubleshootingSession[]
+  suitabilityChecks      SuitabilityCheck[]
+  experienceImprovements ExperienceImprovement[]
+  savedRoutines          SavedRoutine[]
+  routineCompletions     RoutineCompletion[]
+  savedProducts          SavedProduct[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model CustomerProfile {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  ageGroup             String?
+  skinType             String?
+  skinSensitivity      String?
+  fragrancePreference  String?
+  preferredProductType String?
+  activityLevel        String?
+  routineTiming        String?
+  matcherPreferences   String[] @default([])
+  preferredRoutine     String?
+  notes                String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CustomerAssessment {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  primaryConcern       String
+  secondaryConcerns    String[]
+  expectations         String[]
+  currentlyUsingRollOn Boolean  @default(false)
+  currentProductName   String?
+  applicationFrequency String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recommendations Recommendation[]
+
+  @@index([primaryConcern])
+}
+
+model Product {
+  id                    String   @id @default(cuid())
+  slug                  String   @unique
+  name                  String
+  brand                 String
+  category              String   @default("Cosmetic Underarm Roll-On")
+  shortDescription      String
+  overview              String
+  isVerifiedProduct     Boolean  @default(true)
+  verificationSummary   String
+  usageInstructions     String[]
+  applicationGuidance   String
+  limitations           String[]
+  isAntiperspirant      Boolean  @default(false)
+  antiperspirantVerified Boolean @default(false)
+  productType           String   @default("Roll-On Deodorant")
+  fragranceProfile      String   @default("Mild")
+  features              String[] @default([])
+  verifiedIngredients   String[] @default([])
+  usageRequirements     String[] @default([])
+  imageUrl              String?
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  capabilities    ProductCapability[]
+  faqs            ProductFaq[]
+  recommendations        Recommendation[]
+  experiences            ProductExperience[]
+  feedbacks              CustomerFeedback[]
+  careGuides             CareGuidePlan[]
+  troubleshootingRuns    TroubleshootingSession[]
+  suitabilityChecks      SuitabilityCheck[]
+  experienceImprovements ExperienceImprovement[]
+  savedRoutines          SavedRoutine[]
+  savedProducts          SavedProduct[]
+
+  @@index([isActive])
+}
+
+model ProductCapability {
+  id           String                 @id @default(cuid())
+  productId    String
+  concernTag   String
+  title        String
+  description  String
+  supportLevel CapabilitySupportLevel @default(UNVERIFIED)
+  isVerified   Boolean                @default(false)
+  sourceNote   String?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([concernTag])
+}
+
+model ProductFaq {
+  id         String   @id @default(cuid())
+  productId  String
+  question   String
+  answer     String
+  isVerified Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model Recommendation {
+  id                         String   @id @default(cuid())
+  userId                     String
+  assessmentId               String
+  productId                  String?
+  requirementSummary         String
+  relevantProductInfo        Json
+  usageGuidance              Json
+  expectationMismatches      Json
+  alternativeRecommendations Json
+  disclaimer                 String
+  generatedAt                DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessment CustomerAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  product    Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([assessmentId])
+}
+
+model ProductExperience {
+  id                 String           @id @default(cuid())
+  userId             String
+  productId          String?
+  productName        String
+  entryDate          DateTime
+  applied            Boolean          @default(true)
+  dryingRating       Int?
+  stickinessLevel    StickinessLevel?
+  fragranceRating    Int?
+  odourControlRating Int?
+  clothingStaining   Boolean          @default(false)
+  skinDiscomfort     Boolean          @default(false)
+  comments           String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId, entryDate])
+  @@index([productId])
+}
+
+model FeedbackCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  feedbacks CustomerFeedback[]
+}
+
+model CustomerFeedback {
+  id                      String            @id @default(cuid())
+  userId                  String
+  productId               String?
+  rating                  Int
+  issues                  String[]
+  writtenFeedback         String
+  recommendedImprovements String?
+  sentiment               FeedbackSentiment @default(NEUTRAL)
+  status                  FeedbackStatus    @default(NEW)
+  categoryId              String?
+  isSampleData            Boolean           @default(false)
+  adminNotes              String?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product  Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+  category FeedbackCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([productId])
+  @@index([status])
+  @@index([sentiment])
+  @@index([createdAt])
+}
+
+model AdminActivity {
+  id          String   @id @default(cuid())
+  adminUserId String
+  action      String
+  entityType  String
+  entityId    String
+  details     Json?
+  createdAt   DateTime @default(now())
+
+  adminUser User @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
+  @@index([createdAt])
+}
+
+model CareGuidePlan {
+  id               String   @id @default(cuid())
+  userId           String?
+  sessionToken     String?
+  productId        String?
+  selectedConcerns String[]
+  skinContext      String?
+  routineTiming    String?
+  guidePayload     Json
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([sessionToken])
+}
+
+model TroubleshootingSession {
+  id                  String   @id @default(cuid())
+  userId              String?
+  sessionToken        String?
+  productId           String?
+  issueKey            String
+  answers             Json
+  contributingFactors Json
+  actionPlan          Json
+  createdAt           DateTime @default(now())
+
+  user         User?                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product      Product?                @relation(fields: [productId], references: [id], onDelete: SetNull)
+  improvements ExperienceImprovement[]
+
+  @@index([userId])
+  @@index([sessionToken])
+  @@index([issueKey])
+}
+
+model SuitabilityCheck {
+  id                   String   @id @default(cuid())
+  userId               String?
+  sessionToken         String?
+  productId            String?
+  selectedRequirements String[]
+  resultPayload        Json
+  createdAt           DateTime @default(now())
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([sessionToken])
+}
+
+model ExperienceImprovement {
+  id                       String        @id @default(cuid())
+  userId                   String?
+  sessionToken             String?
+  productId                String?
+  troubleshootingSessionId String?
+  problemExperienced       String
+  solutionFollowed         String
+  outcome                  OutcomeStatus
+  observations             String?
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+
+  user                   User?                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product                Product?                @relation(fields: [productId], references: [id], onDelete: SetNull)
+  troubleshootingSession TroubleshootingSession? @relation(fields: [troubleshootingSessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([sessionToken, createdAt])
+}
+
+model SavedRoutine {
+  id                  String   @id @default(cuid())
+  userId              String?
+  sessionToken        String?
+  productId           String?
+  title               String
+  routineTiming       String   @default("morning")
+  preferencesSnapshot Json
+  steps               Json
+  reminderEnabled     Boolean  @default(false)
+  reminderTime        String?
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user        User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product     Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
+  completions RoutineCompletion[]
+
+  @@index([userId])
+  @@index([sessionToken])
+}
+
+model RoutineCompletion {
+  id               String   @id @default(cuid())
+  userId           String?
+  sessionToken     String?
+  routineId        String
+  completionDate   DateTime
+  completedStepIds String[]
+  totalSteps       Int
+  isFullyCompleted Boolean  @default(false)
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user    User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  routine SavedRoutine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, routineId, completionDate])
+  @@unique([sessionToken, routineId, completionDate])
+  @@index([userId, completionDate])
+  @@index([sessionToken, completionDate])
+}
+
+model SavedProduct {
+  id           String   @id @default(cuid())
+  userId       String?
+  sessionToken String?
+  productId    String
+  createdAt    DateTime @default(now())
+
+  user    User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@unique([sessionToken, productId])
+  @@index([userId])
+  @@index([sessionToken])
+}
